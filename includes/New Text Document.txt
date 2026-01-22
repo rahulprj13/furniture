@@ -1,0 +1,91 @@
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+  session_start();
+}
+
+$cartCount = 0;
+
+// If user is logged in, read cart count from DB; otherwise from session
+if (isset($_SESSION['logged_in']) && $_SESSION['logged_in'] && isset($_SESSION['user_id'])) {
+  require_once __DIR__ . '/../config/database.php';
+  $uid = (int)$_SESSION['user_id'];
+  $stmt = mysqli_prepare($conn, "SELECT COALESCE(SUM(quantity),0) AS cnt FROM cart WHERE user_id = ?");
+  if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "i", $uid);
+    mysqli_stmt_execute($stmt);
+    mysqli_stmt_bind_result($stmt, $cnt);
+    mysqli_stmt_fetch($stmt);
+    $cartCount = (int)$cnt;
+    mysqli_stmt_close($stmt);
+  }
+} else {
+  if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
+    foreach ($_SESSION['cart'] as $cartItem) {
+      $qty = isset($cartItem['qty']) ? (int)$cartItem['qty'] : 1;
+      $cartCount += max(0, $qty);
+    }
+  }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Modern Furniture Store</title>
+  <link rel="stylesheet" href="path/to/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link rel="stylesheet" href="./assets/css/styles.css"/>
+  </head>
+<body>
+
+  <!-- Header -->
+  <header>
+  <div class="nav-container">
+    <h1 class="logo">FurnitureHub</h1>
+    <button class="menu-toggle" aria-label="Toggle Menu">&#9776;</button>
+    <nav class="navbar">
+      <ul class="nav-links">
+        <li><a href="index.php" class="active">Home</a></li>
+        <li><a href="products.php">Products</a></li>
+        <li><a href="about.php">About</a></li>
+        <li><a href="contact.php">Contact</a></li>
+        <?php if (isset($_SESSION['logged_in']) && $_SESSION['logged_in']): ?>
+        <li><a href="orders.php">My Orders</a></li>
+        <?php endif; ?>
+        <li>
+          <a class="cart-link" href="cart.php" aria-label="Cart">
+            <span class="cart-icon" aria-hidden="true"><i class="fa-solid fa-cart-shopping"></i></span>
+            <span class="cart-count"<?php echo $cartCount > 0 ? '' : ' style="display:none;"'; ?>><?php echo $cartCount; ?></span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+<ul class="login">
+        <?php if (isset($_SESSION['logged_in']) && $_SESSION['logged_in']): ?>
+            <li><span style="color: #fff; font-weight: 600;">Welcome, <?php echo htmlspecialchars($_SESSION['username']); ?>!</span></li>
+            <li><a href="#" id="logout-link">Logout</a></li>
+        <?php else: ?>
+            <li><a href="login.php">Login</a></li>
+            <li><a href="register.php">Register</a></li>
+        <?php endif; ?>
+      </ul></div>
+</header>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var logoutLink = document.getElementById('logout-link');
+  if (logoutLink) {
+    logoutLink.addEventListener('click', function(e) {
+      e.preventDefault();
+      if (confirm('Are you sure you want to logout?')) {
+        window.location.href = 'logout.php';
+      }
+    });
+  }
+});
+</script>
+
+
+
+
